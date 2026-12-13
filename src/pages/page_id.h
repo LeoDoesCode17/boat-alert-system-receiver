@@ -12,5 +12,6 @@ namespace pages
         CONFIGURATION_MODE,
         SETTING,
         NETWORK_STATUS,
+        OTA,
     };
 }
