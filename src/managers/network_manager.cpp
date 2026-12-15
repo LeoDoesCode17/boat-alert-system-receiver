@@ -22,6 +22,10 @@ namespace
     constexpr uint16_t MQTT_KEEPALIVE_S = 15;
     constexpr uint16_t MQTT_SOCKET_TIMEOUT_S = 5; // max time a blocking MQTT connect may take
 
+    // --- Mac Address --------------------------------------------------
+    static const int MAC_BUF_SIZE = 18;
+    static char mac[MAC_BUF_SIZE];
+
     // --- Mutex helper (RAII) --------------------------------------------------
     class Lock
     {
@@ -392,6 +396,22 @@ namespace
         if (radioMutex == nullptr)
             radioMutex = xSemaphoreCreateMutex();
     }
+
+    static void read_esp32_mac_address()
+    {
+        uint64_t mac_result = ESP.getEfuseMac();
+        uint8_t _mac[6];
+        _mac[0] = (mac_result >> 0) & 0xFF;
+        _mac[1] = (mac_result >> 8) & 0xFF;
+        _mac[2] = (mac_result >> 16) & 0xFF;
+        _mac[3] = (mac_result >> 24) & 0xFF;
+        _mac[4] = (mac_result >> 32) & 0xFF;
+        _mac[5] = (mac_result >> 40) & 0xFF;
+        snprintf(mac, sizeof(mac), "%02X:%02X:%02X:%02X:%02X:%02X",
+                 _mac[0], _mac[1], _mac[2], _mac[3], _mac[4], _mac[5]);
+        Serial.print("[WIFI] ESP32 MAC address is: ");
+        Serial.println(mac);
+    }
 }
 
 namespace network_manager
@@ -399,6 +419,8 @@ namespace network_manager
     bool initialize_on_core_1()
     {
         createMutexes();
+
+        read_esp32_mac_address();
 
         bool ok = true;
 
@@ -593,6 +615,11 @@ namespace network_manager
     {
         Lock lock(cfgMutex);
         return receivedMqtt;
+    }
+
+    const char *get_mac_address()
+    {
+        return (const char *)mac;
     }
 
 } // namespace network_manager

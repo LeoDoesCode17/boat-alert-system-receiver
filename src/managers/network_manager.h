@@ -40,4 +40,6 @@ namespace network_manager
     WifiConfig getWifiConfig(); // Copy of the current Wi-Fi settings (thread-safe)
     MqttConfig getMqttConfig(); // Copy of the current MQTT settings (thread-safe)
 
+    const char *get_mac_address();
+
 } // namespace network_manager
