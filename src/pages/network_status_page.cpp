@@ -10,21 +10,22 @@ namespace pages
 
     namespace
     {
-        // Layout (128x64): header y=0..9, three rows, back button y=55..63
-        constexpr int16_t ROW_H = 13;
-        constexpr int16_t ROW_STEP = 14;
-        constexpr int16_t FIRST_ROW_Y = 12;
+        // Layout (128x64): header y=0..9, four rows y=11..53, back button y=55..63
+        constexpr int16_t ROW_H = 10;
+        constexpr int16_t ROW_STEP = 11;
+        constexpr int16_t FIRST_ROW_Y = 11;
         constexpr int16_t WIFI_ROW_Y = FIRST_ROW_Y;
         constexpr int16_t MQTT_ROW_Y = FIRST_ROW_Y + ROW_STEP;
         constexpr int16_t IP_ROW_Y = FIRST_ROW_Y + 2 * ROW_STEP;
+        constexpr int16_t MAC_ROW_Y = FIRST_ROW_Y + 3 * ROW_STEP;
         constexpr int16_t DOT_X = 9;     // status indicator (filled = connected)
         constexpr int16_t LABEL_X = 18;  // row label
         constexpr int16_t RIGHT_PAD = 6; // space between value text and the row's right edge
 
-        // Border + label on the left + right-aligned value. Returns nothing; dot is optional.
+        // Border + label on the left + right-aligned value; dot is optional.
         void drawRow(Adafruit_SSD1306 &display, int16_t y, const char *label, const char *value, bool showDot, bool dotFilled)
         {
-            display.drawRoundRect(0, y, display.width(), ROW_H, 3, SSD1306_WHITE);
+            display.drawRoundRect(0, y, display.width(), ROW_H, 2, SSD1306_WHITE);
 
             if (showDot)
             {
@@ -48,6 +49,17 @@ namespace pages
             display.setCursor(display.width() - RIGHT_PAD - (int16_t)w, textY);
             display.print(value);
         }
+
+        // Border + one centered value, no label. Used for the MAC address: a full
+        // "AA:BB:CC:DD:EE:FF" is 102px wide, so a label would not fit next to it.
+        void drawCenteredRow(Adafruit_SSD1306 &display, int16_t y, const char *text)
+        {
+            display.drawRoundRect(0, y, display.width(), ROW_H, 2, SSD1306_WHITE);
+
+            display.setTextSize(1);
+            display.setTextColor(SSD1306_WHITE);
+            widgets::drawCentered(display, text, 0, display.width(), y + (ROW_H - 8) / 2);
+        }
     } // namespace
 
     void NetworkStatusPage::onEnter(Adafruit_SSD1306 &display)
@@ -70,6 +82,7 @@ namespace pages
 
         // The network task (core 0) can connect/disconnect at any time,
         // so poll the getters and redraw only when something changed.
+        // (The MAC address never changes, so it doesn't take part in this check.)
         const bool wifi = network_manager::isWifiConnected();
         const bool mqtt = network_manager::isMqttConnected();
         const IPAddress ip = network_manager::getLocalIp();
@@ -95,6 +108,12 @@ namespace pages
         // IP only means something while Wi-Fi is up
         const String ipText = _lastWifi ? _lastIp.toString() : String("---");
         drawRow(display, IP_ROW_Y, "IP", ipText.c_str(), false, false);
+
+        // MAC address of this device, as returned by network_manager::get_mac_address()
+        const char *mac = network_manager::get_mac_address();
+        if (mac == nullptr || mac[0] == '\0')
+            mac = "--:--:--:--:--:--"; // not available (yet)
+        drawCenteredRow(display, MAC_ROW_Y, mac);
 
         widgets::drawBackButton(display);
         display.display();
